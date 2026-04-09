@@ -1,0 +1,31 @@
+version: "3.9"
+
+services:
+  postgres-test:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: testuser
+      POSTGRES_PASSWORD: testpassword
+      POSTGRES_DB: testdb
+    ports:
+      - "5433:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U testuser"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  api-test:
+    build:
+      context: ./apps/api
+      target: test
+    environment:
+      NODE_ENV: test
+      DATABASE_URL: postgresql://testuser:testpassword@postgres-test:5432/testdb
+      PORT: 4001
+    ports:
+      - "4001:4001"
+    depends_on:
+      postgres-test:
+        condition: service_healthy
+    command: pnpm test:integration
